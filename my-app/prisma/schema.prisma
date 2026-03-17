@@ -1,0 +1,504 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model NguoiDung {
+  id          Int     @id @default(autoincrement())
+  email       String  @unique @db.VarChar(100)
+  matKhau     String  @db.VarChar(100)
+  hoTen       String? @db.VarChar(255)
+  soDienThoai String? @db.VarChar(15)  
+  trangThai   Boolean @default(true)
+
+  thongBaos     ThongBao[]
+  danhGias      DanhGia[]
+  diaChis       DiaChi[]
+  nguoiDungs    NguoiDung_VaiTro[] // quan he n-n
+  gioHang       GioHang? // quan he 1-1
+  donHangs      DonHang[]
+  YeuCauTraHang YeuCauTraHang[]
+
+  @@map("NguoiDung")
+}
+
+model VaiTro {
+  id               Int                @id @default(autoincrement())
+  tenVaiTro        String             @unique @db.VarChar(100)
+  vaiTros          NguoiDung_VaiTro[]
+  vaiTro_QuyenHans VaiTro_QuyenHan[]
+
+  @@map("VaiTro")
+}
+
+model NguoiDung_VaiTro {
+  idNguoiDung Int
+  idVaiTro    Int
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id], onDelete: Cascade)
+  vaiTro      VaiTro    @relation(fields: [idVaiTro], references: [id], onDelete: Cascade)
+
+  @@id([idNguoiDung, idVaiTro])
+  @@map("NguoiDung_VaiTro")
+}
+
+model QuyenHan {
+  id        Int               @id @default(autoincrement())
+  tenQuyen  String            @unique @db.VarChar(100)
+  moTa      String?           @db.VarChar(255)
+  quyenHans VaiTro_QuyenHan[]
+
+  @@map("QuyenHan")
+}
+
+model VaiTro_QuyenHan {
+  idVaiTro   Int
+  idQuyenHan Int
+  vaiTro     VaiTro   @relation(fields: [idVaiTro], references: [id], onDelete: Cascade)
+  quyenHan   QuyenHan @relation(fields: [idQuyenHan], references: [id], onDelete: Cascade)
+
+  @@id([idQuyenHan, idVaiTro])
+  @@map("VaiTro_QuyenHan")
+}
+
+model ThongBao {
+  id          Int       @id @default(autoincrement())
+  tieuDe      String    @db.VarChar(255)
+  noiDung     String    @db.Text
+  ngayTao     DateTime  @default(now())
+  idNguoiDung Int
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id], onDelete: Cascade)
+
+  @@map("ThongBao")
+}
+
+model DiaChi {
+  id            Int    @id @default(autoincrement())
+  tenNguoiNhan  String @db.VarChar(255)
+  soDienThoai   String @db.VarChar(15)
+  diaChiChiTiet String @db.VarChar(255)
+
+  idNguoiDung Int
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id], onDelete: Cascade)
+
+  phuongXaCode String   @db.VarChar(20)
+  PhuongXa     PhuongXa @relation(fields: [phuongXaCode], references: [code])
+
+  @@map("DiaChi")
+}
+
+model TinhThanh {
+  code     String @id @db.VarChar(20) // Mã hành chính
+  tenTinh  String @db.VarChar(100)
+  tenDayDu String @db.VarChar(200) //
+
+  quans Quan[]
+
+  @@map("TinhThanh")
+}
+
+model Quan {
+  code     String @id @db.VarChar(20)
+  tenQuan  String @db.VarChar(100)
+  tenDayDu String @db.VarChar(200)
+
+  tinhThanhCode String    @db.VarChar(20)
+  tinhThanh     TinhThanh @relation(fields: [tinhThanhCode], references: [code])
+
+  phuongXas PhuongXa[]
+
+  @@map("QuanHuyen")
+}
+
+model PhuongXa {
+  code      String @id @db.VarChar(20)
+  tenPhuong String @db.VarChar(100)
+  tenDayDu  String @db.VarChar(200)
+
+  quanCode String @db.VarChar(20)
+  quan     Quan   @relation(fields: [quanCode], references: [code])
+
+  diaChis DiaChi[]
+
+  @@map("PhuongXa")
+}
+
+model Banner {
+  id         Int     @id @default(autoincrement())
+  tieuDe     String  @db.VarChar(255)
+  hinhAnhUrl String  @db.VarChar(255)
+  linkUrl    String? @db.VarChar(255)
+  viTri      String? @db.VarChar(50)
+  trangThai  Boolean @default(true)
+
+  @@map("Banner")
+}
+
+model DanhGia {
+  id      Int      @id @default(autoincrement())
+  soSao   Int
+  noiDung String?  @db.Text
+  ngayTao DateTime @default(now())
+
+  idNguoiDung Int
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id], onDelete: Cascade)
+
+  idSanPham Int
+  sanPham   SanPham @relation(fields: [idSanPham], references: [id], onDelete: Cascade)
+
+  @@map("DanhGia")
+}
+
+model NhaCungCap {
+  id            Int     @id @default(autoincrement())
+  tenNhaCungCap String  @db.VarChar(150)
+  soDienThoai   String? @db.VarChar(15)
+  email         String? @db.VarChar(100)
+  diaChi        String? @db.Text
+
+  sanPhams SanPham[]
+
+  @@map("NhaCungCap")
+}
+
+model DanhMuc {
+  id         Int     @id @default(autoincrement())
+  tenDanhMuc String  @unique @db.VarChar(100)
+  moTa       String? @db.Text
+
+  danhMucChaId Int? // ? vì danh danh mục cha to nhất sẽ ko có danh mục cha nào to hơn nx nên có thể trống
+  danhMucCha   DanhMuc?  @relation("ChaCon", fields: [danhMucChaId], references: [id]) // dấu ? là chỉ có 1 cha
+  danhMucCon   DanhMuc[] @relation("ChaCon") // dấu [] là có nhiều con
+
+  sanPhams SanPham[]
+
+  @@map("DanhMuc")
+}
+
+model ThuongHieu {
+  id            Int     @id @default(autoincrement())
+  tenThuongHieu String  @unique @db.VarChar(100)
+  logoUrl       String? @db.VarChar(255)
+
+  sanPhams SanPham[]
+
+  @@map("ThuongHieu")
+}
+
+model SanPham {
+  id         Int     @id @default(autoincrement())
+  tenSanPham String  @db.VarChar(255)
+  moTa       String? @db.Text
+  trangThai  String  @db.VarChar(50)
+
+  idDanhMuc Int
+  danhMuc   DanhMuc @relation(fields: [idDanhMuc], references: [id])
+
+  idThuongHieu Int
+  thuongHieu   ThuongHieu @relation(fields: [idThuongHieu], references: [id])
+
+  idNhaCungCap Int
+  nhaCungCap   NhaCungCap @relation(fields: [idNhaCungCap], references: [id])
+
+  hinhAnhSanPhams HinhAnhSanPham[]
+  bienTheSanPhams BienTheSanPham[]
+  danhGias        DanhGia[]
+
+  @@map("SanPham")
+}
+
+model HinhAnhSanPham {
+  id  Int    @id @default(autoincrement())
+  url String @db.VarChar(255)
+
+  idSanPham Int
+  sanPham   SanPham @relation(fields: [idSanPham], references: [id], onDelete: Cascade)
+
+  @@map("HinhAnhSanPham")
+}
+
+model ThuocTinh {
+  id           Int    @id @default(autoincrement())
+  tenThuocTinh String @unique @db.VarChar(100)
+
+  giaTriThuocTinhs GiaTriThuocTinh[]
+
+  @@map("ThuocTinh")
+}
+
+model GiaTriThuocTinh {
+  id     Int    @id @default(autoincrement())
+  giaTri String @db.VarChar(255)
+
+  idThuocTinh Int
+  thuocTinh   ThuocTinh @relation(fields: [idThuocTinh], references: [id], onDelete: Cascade)
+
+  bienTheThuocTinhs BienTheThuocTinh[]
+
+  @@map("GiaTriThuocTinh")
+}
+
+model BienTheSanPham {
+  id           Int      @id @default(autoincrement())
+  maVach       String   @unique @db.VarChar(100)
+  giaBan       Decimal  @db.Decimal(10, 2)
+  giaKhuyenMai Decimal? @db.Decimal(10, 2)
+
+  idSanPham Int
+  sanPham   SanPham @relation(fields: [idSanPham], references: [id], onDelete: Cascade)
+
+  bienTheThuocTinhs BienTheThuocTinh[]
+  tonKhos           TonKho[]
+  chiTietGioHangs   ChiTietGioHang[]
+  chiTietDonHangs   ChiTietDonHang[]
+  ChiTietTraHang    ChiTietTraHang[]
+
+  @@map("BienTheSanPham")
+}
+
+model BienTheThuocTinh {
+  idGiaTriThuocTinh Int
+  idBienTheSanPham  Int
+
+  giaTriThuocTinh GiaTriThuocTinh @relation(fields: [idGiaTriThuocTinh], references: [id], onDelete: Cascade)
+  bienTheSanPham  BienTheSanPham  @relation(fields: [idBienTheSanPham], references: [id], onDelete: Cascade)
+
+  @@id([idGiaTriThuocTinh, idBienTheSanPham])
+  @@map("BienThe_ThuocTinh")
+}
+
+model ChiNhanh {
+  id          Int     @id @default(autoincrement())
+  tenChiNhanh String  @db.VarChar(150)
+  diaChi      String? @db.Text
+  soDienThoai String? @db.VarChar(15)
+
+  khos Kho[]
+
+  @@map("ChiNhanh")
+}
+
+model Kho {
+  id     Int    @id @default(autoincrement())
+  tenKho String @db.VarChar(100)
+
+  idChiNhanh Int
+  chiNhanh   ChiNhanh @relation(fields: [idChiNhanh], references: [id])
+
+  viTriTrongKhos ViTriTrongKho[]
+
+  @@map("Kho")
+}
+
+model ViTriTrongKho {
+  id       Int     @id @default(autoincrement())
+  tenViTri String  @db.VarChar(100)
+  moTa     String? @db.Text
+
+  idKho Int
+  kho   Kho @relation(fields: [idKho], references: [id], onDelete: Cascade)
+
+  tonKhos TonKho[]
+
+  @@map("ViTriTrongKho")
+}
+
+model TonKho {
+  id            Int @id @default(autoincrement())
+  soLuongTonKho Int
+
+  idBienTheSanPham Int
+  bienTheSanPham   BienTheSanPham @relation(fields: [idBienTheSanPham], references: [id], onDelete: Cascade)
+
+  idViTriTrongKho Int
+  viTriTrongKho   ViTriTrongKho @relation(fields: [idViTriTrongKho], references: [id], onDelete: Cascade)
+
+  @@map("TonKho")
+}
+
+model GioHang {
+  id Int @id @default(autoincrement())
+
+  idNguoiDung Int       @unique // 1-1 với người dùng
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id], onDelete: Cascade)
+
+  chiTietGioHangs ChiTietGioHang[]
+
+  @@map("GioHang")
+}
+
+model ChiTietGioHang {
+  id      Int @id @default(autoincrement())
+  soLuong Int
+
+  idGioHang Int
+  gioHang   GioHang @relation(fields: [idGioHang], references: [id], onDelete: Cascade)
+
+  idBienTheSanPham Int
+  bienTheSanPham   BienTheSanPham @relation(fields: [idBienTheSanPham], references: [id], onDelete: Cascade)
+
+  @@map("ChiTietGioHang")
+}
+
+model DonHang {
+  id              Int      @id @default(autoincrement())
+  tenNguoiNhan    String   @db.VarChar(100)
+  soDienThoaiGiao String   @db.VarChar(15)
+  diaChiGiaoHang  String   @db.Text
+  trangThai       String   @default("CHO_XAC_NHAN") @db.VarChar(50)
+  tongTien        Decimal  @db.Decimal(12, 2)
+  phiShip         Decimal  @default(0) @db.Decimal(10, 2)
+  ngayDat         DateTime @default(now())
+
+  idNguoiDung Int?
+  nguoiDung   NguoiDung? @relation(fields: [idNguoiDung], references: [id])
+
+  chiTietDonHangs   ChiTietDonHang[]
+  lichSuDonHangs    LichSuDonHang[]
+  giaoDichs         GiaoDich[]
+  giaoHangs         GiaoHang[]
+  maGiamGiaDonHangs MaGiamGia_DonHang[]
+  yeuCauTraHangs    YeuCauTraHang[]
+
+  @@map("DonHang")
+}
+
+model ChiTietDonHang {
+  id      Int     @id @default(autoincrement())
+  soLuong Int
+  donGia  Decimal @db.Decimal(12, 2)
+
+  idDonHang Int
+  donHang   DonHang @relation(fields: [idDonHang], references: [id], onDelete: Cascade)
+
+  idBienTheSanPham Int
+  bienTheSanPham   BienTheSanPham @relation(fields: [idBienTheSanPham], references: [id])
+
+  @@map("ChiTietDonHang")
+}
+
+model LichSuDonHang {
+  id           Int      @id @default(autoincrement())
+  trangThaiMoi String   @db.VarChar(50)
+  ghiChu       String?  @db.Text
+  thoiGian     DateTime @default(now())
+
+  idDonHang Int
+  donHang   DonHang @relation(fields: [idDonHang], references: [id], onDelete: Cascade)
+
+  @@map("LichSuDonHang")
+}
+
+model PhuongThucThanhToan {
+  id            Int     @id @default(autoincrement())
+  tenPhuongThuc String  @unique @db.VarChar(100)
+  trangThai     Boolean @default(true)
+
+  giaoDichs GiaoDich[]
+
+  @@map("PhuongThucThanhToan")
+}
+
+model GiaoDich {
+  id           Int      @id @default(autoincrement())
+  soTien       Decimal  @db.Decimal(12, 2)
+  trangThai    String   @db.VarChar(50) // thanh cong, dang xu li, that bai
+  maGiaoDich   String?  @db.VarChar(100)
+  ngayGiaoDich DateTime @default(now())
+
+  idDonHang Int
+  donHang   DonHang @relation(fields: [idDonHang], references: [id])
+
+  idPhuongThucThanhToan Int
+  phuongThucThanhToan   PhuongThucThanhToan @relation(fields: [idPhuongThucThanhToan], references: [id])
+
+  @@map("GiaoDich")
+}
+
+model DonViVanChuyen {
+  id       Int     @id @default(autoincrement())
+  tenDonVi String  @unique @db.VarChar(100)
+  website  String? @db.VarChar(255)
+
+  giaoHangs GiaoHang[]
+
+  @@map("DonViVanChuyen")
+}
+
+model GiaoHang {
+  id                Int    @id @default(autoincrement())
+  maGiaoHang        String @unique @db.VarChar(100)
+  trangThaiGiaoHang String @db.VarChar(50)
+
+  idDonHang Int
+  donHang   DonHang @relation(fields: [idDonHang], references: [id])
+
+  idDonViVanChuyen Int
+  donViVanChuyen   DonViVanChuyen @relation(fields: [idDonViVanChuyen], references: [id])
+
+  @@map("GiaoHang")
+}
+
+model YeuCauTraHang {
+  id             Int      @id @default(autoincrement())
+  maYeuCau       String   @unique @db.VarChar(50)
+  lyDo           String   @db.Text
+  hinhAnhMinhHoa String?  @db.Text
+  trangThai      String   @default("CHO_DUYET") @db.VarChar(50)
+  huongGiaiQuyet String   @db.VarChar(50) // hoàn hoặc đổi
+  ngayTao        DateTime @default(now())
+  ngayCapNhat    DateTime @updatedAt
+
+  idDonHang Int
+  donHang   DonHang @relation(fields: [idDonHang], references: [id])
+
+  idNguoiDung Int
+  nguoiDung   NguoiDung @relation(fields: [idNguoiDung], references: [id])
+
+  chiTietTraHangs ChiTietTraHang[]
+
+  @@map("YeuCauTraHang")
+}
+
+model ChiTietTraHang {
+  id      Int @id @default(autoincrement())
+  soLuong Int
+
+  idYeuCau      Int
+  yeuCauTraHang YeuCauTraHang @relation(fields: [idYeuCau], references: [id], onDelete: Cascade)
+
+  idBienTheSanPham Int
+  bienTheSanPham   BienTheSanPham @relation(fields: [idBienTheSanPham], references: [id])
+
+  @@map("ChiTietTraHang")
+}
+
+model MaGiamGia {
+  id                  Int      @id @default(autoincrement())
+  maCode              String   @unique @db.VarChar(50)
+  loaiGiam            String   @db.VarChar(20) // % hay giá
+  giaTri              Decimal  @db.Decimal(10, 2)
+  ngayBatDau          DateTime
+  ngayKetThuc         DateTime
+  soLuongToiDa        Int
+  dieuKienDonToiThieu Decimal  @default(0) @db.Decimal(12, 2)
+  trangThai           Boolean  @default(true)
+
+  maGiamGiaDonHangs MaGiamGia_DonHang[]
+
+  @@map("MaGiamGia")
+}
+
+model MaGiamGia_DonHang {
+  idDonHang   Int
+  idMaGiamGia Int
+
+  donHang   DonHang   @relation(fields: [idDonHang], references: [id], onDelete: Cascade)
+  maGiamGia MaGiamGia @relation(fields: [idMaGiamGia], references: [id], onDelete: Cascade)
+
+  @@id([idDonHang, idMaGiamGia])
+  @@map("MaGiamGia_DonHang")
+}
